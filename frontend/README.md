@@ -23,3 +23,7 @@ no
 # Executar o projeto
 
 npm run dev
+
+# dependencia para buscar url
+
+npm install axios
