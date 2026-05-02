@@ -30,11 +30,18 @@ const STAT_NAMES = {
 
 function statBarColor(value) {
   if (value >= 100) return "#16a34a";
-  if (value >= 70)  return "#65a30d";
+  if (value >= 70) return "#65a30d";
   return "#f59e0b";
 }
 
-const PokemonCard = ({ pokemon, error, time, onAddTime, onRemoveTime }) => {
+const PokemonCard = ({
+  pokemon,
+  error,
+  time,
+  onAddTime,
+  onRemoveTime,
+  onClick, // 🔥 IMPORTANTE
+}) => {
   if (error) {
     return (
       <div className="max-w-xl mx-auto mt-6 p-4 bg-red-50 border-2 border-red-200 rounded-2xl text-center">
@@ -53,22 +60,16 @@ const PokemonCard = ({ pokemon, error, time, onAddTime, onRemoveTime }) => {
 
   return (
     <div
-      className="flex max-w-xl mx-auto mt-6 rounded-2xl overflow-hidden border-2 border-black/10 shadow-md hover:shadow-lg transition-shadow duration-300"
+      onClick={onClick} // 🔥 FAZ O MODAL FUNCIONAR
+      className="cursor-pointer flex max-w-xl mx-auto mt-6 rounded-2xl overflow-hidden border-2 border-black/10 shadow-md hover:shadow-lg transition duration-300"
       style={{ background: cores.card }}
     >
-      {/* Esquerda — imagem e tipos */}
-      <div
-        className="flex flex-col items-center justify-center gap-3 px-5 py-5 shrink-0"
-        style={{ background: cores.card, minWidth: "160px" }}
-      >
-        <span className="text-xs font-bold text-gray-400 tracking-widest">
+      <div className="flex flex-col items-center justify-center gap-3 px-5 py-5 shrink-0">
+        <span className="text-xs font-bold text-gray-400">
           #{String(pokemon.id).padStart(3, "0")}
         </span>
-        <img
-          src={pokemon.image}
-          alt={pokemon.name}
-          className="w-32 h-32 object-contain drop-shadow-lg"
-        />
+        <img src={pokemon.image} alt={pokemon.name} className="w-32 h-32" />
+
         <div className="flex gap-2 flex-wrap justify-center">
           {pokemon.type.map((t) => {
             const c = TYPE_BG[t] || TYPE_BG.normal;
@@ -85,33 +86,23 @@ const PokemonCard = ({ pokemon, error, time, onAddTime, onRemoveTime }) => {
         </div>
       </div>
 
-      {/* Direita — info */}
       <div className="flex-1 bg-white px-5 py-5 flex flex-col gap-3">
-        {/* Nome */}
-        <h2 className="text-2xl font-black capitalize text-gray-900 leading-none">
-          {pokemon.name}
-        </h2>
+        <h2 className="text-2xl font-black capitalize">{pokemon.name}</h2>
 
-        {/* Descrição */}
-        <p className="text-xs text-gray-500 italic leading-relaxed border-l-4 border-gray-100 pl-3">
-          {pokemon.description}
-        </p>
+        <p className="text-xs text-gray-500 italic">{pokemon.description}</p>
 
-        {/* Stats */}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1">
           {pokemon.stats?.map((s) => (
             <div key={s.name} className="flex items-center gap-2">
-              <span className="text-gray-400 font-bold text-xs w-8 text-right shrink-0 uppercase">
+              <span className="text-xs w-8 text-right">
                 {STAT_NAMES[s.name] || s.name}
               </span>
-              <span className="text-gray-700 font-bold text-xs w-6 text-right shrink-0">
-                {s.value}
-              </span>
-              <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
+              <span className="text-xs w-6 text-right">{s.value}</span>
+              <div className="flex-1 bg-gray-100 h-2 rounded">
                 <div
-                  className="h-2 rounded-full transition-all duration-500"
+                  className="h-2 rounded"
                   style={{
-                    width: `${Math.min((s.value / 255) * 100, 100).toFixed(1)}%`,
+                    width: `${(s.value / 255) * 100}%`,
                     background: statBarColor(s.value),
                   }}
                 />
@@ -120,22 +111,27 @@ const PokemonCard = ({ pokemon, error, time, onAddTime, onRemoveTime }) => {
           ))}
         </div>
 
-        {/* Botão time */}
+        {/* 🔥 BOTÕES COM PROTEÇÃO */}
         {onAddTime && (
           noTime ? (
             <button
-              onClick={() => onRemoveTime(pokemon.id)}
-              className="mt-auto self-start text-xs px-4 py-2 rounded-xl bg-red-100 text-red-600 font-bold hover:bg-red-200 transition"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemoveTime(pokemon.id);
+              }}
+              className="mt-auto text-xs bg-red-100 px-3 py-2 rounded"
             >
-              ❌ Remover do Time
+              ❌ Remover
             </button>
           ) : (
             <button
-              onClick={() => onAddTime(pokemon)}
-              disabled={timeCheio}
-              className="mt-auto self-start text-xs px-4 py-2 rounded-xl bg-green-100 text-green-700 font-bold hover:bg-green-200 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              onClick={(e) => {
+                e.stopPropagation();
+                onAddTime(pokemon);
+              }}
+              className="mt-auto text-xs bg-green-100 px-3 py-2 rounded"
             >
-              {timeCheio ? "Time cheio (6/6)" : "✚ Adicionar ao Time"}
+              ➕ Adicionar
             </button>
           )
         )}

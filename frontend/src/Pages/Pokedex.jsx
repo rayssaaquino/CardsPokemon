@@ -1,91 +1,100 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import axios from "axios";
 import PokemonCard from "../components/PokemonCard";
+import PokemonModal from "../components/PokemonModal";
 
 const API_URL = "http://localhost:5001/api/pokemons";
 const PAGE_SIZE = 12;
 
 const Pokedex = ({ time, onAddTime, onRemoveTime }) => {
   const [pokemons, setPokemons] = useState([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [erro, setErro] = useState(null);
+  const [hasMore, setHasMore] = useState(true);
 
-  const fetchPokemons = useCallback(async (pagina) => {
+  const [selectedPokemon, setSelectedPokemon] = useState(null);
+
+  const observer = useRef();
+
+  const lastPokemonRef = useCallback((node) => {
+    if (loading) return;
+
+    if (observer.current) observer.current.disconnect();
+
+    observer.current = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && hasMore) {
+        setPage((prev) => prev + 1);
+      }
+    });
+
+    if (node) observer.current.observe(node);
+  }, [loading, hasMore]);
+
+  const fetchPokemons = async () => {
     setLoading(true);
-    setErro(null);
+
     try {
-      const r = await axios.get(`${API_URL}?limit=${PAGE_SIZE}&offset=${pagina * PAGE_SIZE}`);
-      setPokemons(r.data.pokemons);
-      setTotal(r.data.total);
+      const r = await axios.get(
+        `${API_URL}?limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`
+      );
+
+      setPokemons((prev) => [...prev, ...r.data.pokemons]);
+
+      if (r.data.pokemons.length < PAGE_SIZE) {
+        setHasMore(false);
+      }
     } catch {
-      setErro("Erro ao carregar a Pokédex.");
+      setHasMore(false);
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
   useEffect(() => {
-    fetchPokemons(page);
-  }, [page, fetchPokemons]);
-
-  const totalPages = Math.ceil(Math.min(total, 1010) / PAGE_SIZE);
+    fetchPokemons();
+  }, [page]);
 
   return (
     <div className="p-8">
-      <h2 className="text-2xl font-extrabold text-gray-800 mb-1">📖 Pokédex Completa</h2>
-      <p className="text-gray-500 text-sm mb-8">
-        Explore todos os Pokémon. Adicione ao seu time direto daqui!
-      </p>
+      <h2 className="text-2xl font-extrabold mb-6">📖 Pokédex</h2>
 
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        {pokemons.map((p, index) => {
+          if (pokemons.length === index + 1) {
+            return (
+              <div ref={lastPokemonRef} key={p.id}>
+                <PokemonCard
+                  pokemon={p}
+                  onClick={() => setSelectedPokemon(p)}
+                />
+              </div>
+            );
+          } else {
+            return (
+              <div key={p.id}>
+                <PokemonCard
+                  pokemon={p}
+                  time={time}
+                  onClick={() => setSelectedPokemon(p)}
+                />
+              </div>
+            );
+          }
+        })}
+      </div>
 
-      {/* Loading */}
       {loading && (
-        <div className="flex flex-col items-center justify-center py-24 gap-4">
-          <div className="w-16 h-16 border-4 border-red-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-gray-500 font-semibold">Carregando Pokémons...</p>
-        </div>
+        <p className="text-center mt-6 text-gray-500">Carregando...</p>
       )}
 
-      {/* Erro */}
-      {erro && !loading && (
-        <div className="text-center py-16 text-red-500 font-semibold">⚠️ {erro}</div>
-      )}
-
-      {/* Grid de cards */}
-      {!loading && !erro && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {pokemons.map((p) => (
-            <PokemonCard
-              key={p.id}
-              pokemon={p}
-              time={time}
-              onAddTime={onAddTime}
-              onRemoveTime={onRemoveTime}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Paginação rodapé */}
-      {!loading && (
-        <div className="flex justify-center gap-3 mt-10">
-          <button
-            onClick={() => { setPage((p) => Math.max(0, p - 1)); window.scrollTo(0,0); }}
-            disabled={page === 0}
-            className="bg-red-600 text-white px-6 py-2 rounded-xl hover:bg-red-700 transition font-bold disabled:opacity-40"
-          >
-             Anterior
-          </button>
-          <button
-            onClick={() => { setPage((p) => Math.min(totalPages - 1, p + 1)); window.scrollTo(0,0); }}
-            disabled={page >= totalPages - 1}
-            className="bg-red-600 text-white px-6 py-2 rounded-xl hover:bg-red-700 transition font-bold disabled:opacity-40"
-          >
-            Próximo 
-          </button>
-        </div>
+      {selectedPokemon && (
+        <PokemonModal
+            pokemon={selectedPokemon}
+            onClose={() => setSelectedPokemon(null)}
+            time={time}
+            onAddTime={onAddTime}
+             onRemoveTime={onRemoveTime}
+/>
       )}
     </div>
   );
