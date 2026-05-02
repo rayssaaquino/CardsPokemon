@@ -1,92 +1,51 @@
-import { useState,useEffect } from "react"
-import PokemonCard from './components/PokemonCard'
-import axios from 'axios'
-
-const API_URL = 'http://localhost:5001/api/pokemon';
+import { useState } from "react";
+import Header from "./components/Header";
+import Home from "./pages/Home";
+import Pokedex from "./pages/Pokedex";
 
 function App() {
+  const [pagina, setPagina] = useState("home");
 
-  // HOOK - usestate
-  const [pokemon,setPokemon]=useState(null);
-  const [search,setSearch]=useState("pikachu");
-  const [error,setError]=useState(null);
-  const [loading,setLoading]=useState(false);
+  const [time, setTime] = useState([]);
 
-  //Função pegar objeto do pokemon
-
-  const fetchPokemon= async (nameOrId)=>{
-    if(!nameOrId) return;
-
-    setLoading(true);
-    setError(null);
-    setPokemon(null);
-
-    try{
-      const response = await axios.get(`${API_URL}/${nameOrId}`);
-      setPokemon(response.data);
-    }catch(error){
-      if(error.response && error.response.status === 404){
-      setError(`Pokemon ${nameOrId} não existe na Pokedéx`)
-      }else{
-        setError("errro ao conectar ao servidor")
-      }
-    }
-      finally{
-        setLoading(false)
-      }
+  const adicionarAoTime = (pokemon) => {
+    if (time.length >= 6) return;
+    if (time.find((p) => p.id === pokemon.id)) return;
+    setTime((prev) => [...prev, pokemon]);
   };
 
-
-  //busca inicial(primeiro carregamento automatico)
-  useEffect(()=>{
-    fetchPokemon(search);
-  },[])
-
-      const handleSearch=(e)=>{
-    e.preventDefault();
-    fetchPokemon(search);
-  }
+  const removerDoTime = (id) => {
+    setTime((prev) => prev.filter((p) => p.id !== id));
+  };
 
   return (
-     <div className="min-h-screen bg-gray-300 py-10">
-      <div className="container mx-auto px-4">
-        <h1 className="text-4xl font-extrabold text-center text-gray-800 mb-8">
-          Visualizar Card Pokédex 
-        </h1>
+    <div className="min-h-screen bg-gray-100">
 
-        {/* Formulário de Busca */}
-        <form onSubmit={handleSearch} className="max-w-md mx-auto mb-10 flex space-x-2">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value.toLowerCase())}
-            placeholder="Nome ou ID do Pokémon (ex: charizard)"
-            className="flex p-3 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500"
-          />
-          <button
-            type="submit"
-            className="bg-blue-600 text-white p-3 rounded-lg shadow-md hover:bg-blue-700 transition duration-150 font-semibold"
-          >
-            Buscar
-          </button>
-        </form>
+      {/* 🔴 HEADER */}
+      <Header paginaAtual={pagina} setPagina={setPagina} />
 
-        {/* Carregamento e Card */}
-        {loading && (
-          <div className="text-center mt-10 text-xl text-gray-600">
-            Carregando dados...
-          </div>
-        )}
+      {/* 🔥 CONTEÚDO FULL WIDTH */}
+      <main className="w-full px-6 md:px-10 lg:px-16 py-6">
         
-        {!loading && <PokemonCard pokemon={pokemon} error={error} />}
+        {pagina === "home" && (
+          <Home
+            time={time}
+            onAddTime={adicionarAoTime}
+            onRemoveTime={removerDoTime}
+          />
+        )}
 
-      </div>
-      <footer className="flex justify-center mt-4 text-sm">
-        <p>&copy; -2025 Api pokemon</p>
-      </footer>
+        {pagina === "pokedex" && (
+          <Pokedex
+            time={time}
+            onAddTime={adicionarAoTime}
+            onRemoveTime={removerDoTime}
+          />
+        )}
+
+      </main>
     </div>
-  )
+  );
 }
 
-export default App
-
+export default App;
