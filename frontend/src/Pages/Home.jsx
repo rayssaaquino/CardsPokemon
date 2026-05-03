@@ -89,6 +89,7 @@ const Home = ({ time, onAddTime, onRemoveTime }) => {
         <p className="text-gray-500 mt-1 text-sm">
           Todos os Pokemon registrados pelo Professor Carvalho
         </p>
+        <div className="mt-3 w-12 h-1.5 bg-red-500 rounded-full" />
       </div>
 
       {/*  FILTROS */}
