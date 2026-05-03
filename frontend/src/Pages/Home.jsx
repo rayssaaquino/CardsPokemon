@@ -14,14 +14,14 @@ const Home = ({ time, onAddTime, onRemoveTime }) => {
 
   const [selectedPokemon, setSelectedPokemon] = useState(null);
 
-  //  filtros
+  // filtros
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [sort, setSort] = useState("id");
 
   const observer = useRef();
 
-  //  scroll infinito
+  // scroll infinito
   const lastPokemonRef = useCallback(
     (node) => {
       if (loading) return;
@@ -36,7 +36,7 @@ const Home = ({ time, onAddTime, onRemoveTime }) => {
     [loading, hasMore]
   );
 
-  //  fetch API
+  // fetch API
   const fetchPokemons = async () => {
     setLoading(true);
     try {
@@ -68,7 +68,6 @@ const Home = ({ time, onAddTime, onRemoveTime }) => {
     })
     .filter((p) => {
       if (!typeFilter) return true;
-      // suporte a type como array ["fire", "water"] ou string "fire"
       if (Array.isArray(p.type)) {
         return p.type.includes(typeFilter);
       }
@@ -80,10 +79,11 @@ const Home = ({ time, onAddTime, onRemoveTime }) => {
     });
 
   return (
-    <div className="p-8">
+    <div className="px-8 pt-4 pb-8 min-h-screen">
 
-      <div className="mb-8">
-        <h1 className="text-4xl font-extrabold tracking-tight text-gray-800">
+      {/* HEADER DA PÁGINA */}
+      <div className="mb-6">
+        <h1 className="text-4xl font-black tracking-tight text-gray-800 leading-none">
           Enciclopedia Pokémon
         </h1>
         <p className="text-gray-500 mt-1 text-sm">
@@ -92,62 +92,60 @@ const Home = ({ time, onAddTime, onRemoveTime }) => {
         <div className="mt-3 w-12 h-1.5 bg-red-500 rounded-full" />
       </div>
 
-      {/*  FILTROS */}
+      {/* FILTROS */}
       <div className="flex flex-col md:flex-row gap-4 mb-8">
 
-        {/* Busca */}
         <input
           type="text"
           placeholder="Buscar por nome ou número..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="p-3 border rounded-xl flex-1"
+          className="p-3 border rounded-xl flex-1 focus:outline-none focus:ring-2 focus:ring-red-400"
         />
 
-        {/* Tipo */}
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="p-3 border rounded-xl"
+          className="p-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-400"
         >
-            <option value="">Todos os tipos</option>
-            <option value="fire">Fogo</option>
-            <option value="water">Água</option>
-            <option value="grass">Planta</option>
-            <option value="electric">Elétrico</option>
-            <option value="psychic">Psíquico</option>
-            <option value="ice">Gelo</option>
-            <option value="dragon">Dragão</option>
-            <option value="dark">Sombrio</option>
-            <option value="fairy">Fada</option>
-            <option value="fighting">Lutador</option>
-            <option value="poison">Veneno</option>
-            <option value="ground">Terra</option>
-            <option value="rock">Pedra</option>
-            <option value="ghost">Fantasma</option>
-            <option value="steel">Aço</option>
-            <option value="bug">Inseto</option>
-            <option value="normal">Normal</option>
-            <option value="flying">Voador</option>
+          <option value="">Todos os tipos</option>
+          <option value="fire">Fogo</option>
+          <option value="water">Água</option>
+          <option value="grass">Planta</option>
+          <option value="electric">Elétrico</option>
+          <option value="psychic">Psíquico</option>
+          <option value="ice">Gelo</option>
+          <option value="dragon">Dragão</option>
+          <option value="dark">Sombrio</option>
+          <option value="fairy">Fada</option>
+          <option value="fighting">Lutador</option>
+          <option value="poison">Veneno</option>
+          <option value="ground">Terra</option>
+          <option value="rock">Pedra</option>
+          <option value="ghost">Fantasma</option>
+          <option value="steel">Aço</option>
+          <option value="bug">Inseto</option>
+          <option value="normal">Normal</option>
+          <option value="flying">Voador</option>
         </select>
 
-        {/* Ordenação */}
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="p-3 border rounded-xl"
+          className="p-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-400"
         >
           <option value="id">Ordenar por Número</option>
           <option value="name">Ordenar por Nome</option>
         </select>
       </div>
 
-      {/* Contagem de resultados */}
+      {/* CONTAGEM */}
       <p className="text-sm text-gray-400 mb-4">
-        {filteredPokemons.length} Pokémon encontrado{filteredPokemons.length !== 1 ? "s" : ""}
+        {filteredPokemons.length} Pokémon encontrado
+        {filteredPokemons.length !== 1 ? "s" : ""}
       </p>
 
-      {/*  LISTA */}
+      {/* GRID */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {filteredPokemons.map((p, index) => {
           const isLast = filteredPokemons.length === index + 1;
@@ -165,21 +163,21 @@ const Home = ({ time, onAddTime, onRemoveTime }) => {
         })}
       </div>
 
-      {/*  Loading */}
+      {/* LOADING */}
       {loading && (
         <p className="text-center mt-6 text-gray-500 animate-pulse">
           Carregando Pokémon...
         </p>
       )}
 
-      {/* Sem resultados */}
+      {/* SEM RESULTADOS */}
       {!loading && filteredPokemons.length === 0 && (
         <p className="text-center mt-12 text-gray-400 text-lg">
-           Nenhum Pokémon encontrado com esses filtros.
+          Nenhum Pokémon encontrado com esses filtros.
         </p>
       )}
 
-      {/*  MODAL */}
+      {/* MODAL */}
       {selectedPokemon && (
         <PokemonModal
           pokemon={selectedPokemon}

@@ -412,8 +412,7 @@ const Arena = () => {
   }
 
   // ── TELA DE BATALHA ──────────────────────────────────────────────
-  // position: fixed faz a tela de batalha cobrir 100% do viewport
-  // independente do pai — sem scroll, sem espaço em branco
+
   return (
     <>
       <style>{`
