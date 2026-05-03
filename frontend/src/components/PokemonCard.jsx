@@ -34,18 +34,11 @@ function statBarColor(value) {
   return "#f59e0b";
 }
 
-const PokemonCard = ({
-  pokemon,
-  error,
-  time,
-  onAddTime,
-  onRemoveTime,
-  onClick, // 🔥 IMPORTANTE
-}) => {
+const PokemonCard = ({ pokemon, error, onClick }) => {
   if (error) {
     return (
       <div className="max-w-xl mx-auto mt-6 p-4 bg-red-50 border-2 border-red-200 rounded-2xl text-center">
-        <p className="text-red-500 font-semibold text-sm">⚠️ {error}</p>
+        <p className="text-red-500 font-semibold text-sm">{error}</p>
       </div>
     );
   }
@@ -55,12 +48,9 @@ const PokemonCard = ({
   const mainType = pokemon.type[0];
   const cores = TYPE_BG[mainType] || TYPE_BG.normal;
 
-  const noTime = time?.some((p) => p.id === pokemon.id);
-  const timeCheio = time?.length >= 6 && !noTime;
-
   return (
     <div
-      onClick={onClick} // 🔥 FAZ O MODAL FUNCIONAR
+      onClick={onClick}
       className="cursor-pointer flex max-w-xl mx-auto mt-6 rounded-2xl overflow-hidden border-2 border-black/10 shadow-md hover:shadow-lg transition duration-300"
       style={{ background: cores.card }}
     >
@@ -88,7 +78,6 @@ const PokemonCard = ({
 
       <div className="flex-1 bg-white px-5 py-5 flex flex-col gap-3">
         <h2 className="text-2xl font-black capitalize">{pokemon.name}</h2>
-
         <p className="text-xs text-gray-500 italic">{pokemon.description}</p>
 
         <div className="flex flex-col gap-1">
@@ -110,31 +99,6 @@ const PokemonCard = ({
             </div>
           ))}
         </div>
-
-        {/* 🔥 BOTÕES COM PROTEÇÃO */}
-        {onAddTime && (
-          noTime ? (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemoveTime(pokemon.id);
-              }}
-              className="mt-auto text-xs bg-red-100 px-3 py-2 rounded"
-            >
-              ❌ Remover
-            </button>
-          ) : (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onAddTime(pokemon);
-              }}
-              className="mt-auto text-xs bg-green-100 px-3 py-2 rounded"
-            >
-              ➕ Adicionar
-            </button>
-          )
-        )}
       </div>
     </div>
   );

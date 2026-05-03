@@ -1,204 +1,193 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import axios from "axios";
 import PokemonCard from "../components/PokemonCard";
+import PokemonModal from "../components/PokemonModal";
 
-const API_URL = "http://localhost:5001/api/pokemon";
-const TOTAL_POKEMON = 1010;
-
-function getPokemonDoDia() {
-  const hoje = new Date();
-  const semente =
-    hoje.getFullYear() * 10000 +
-    (hoje.getMonth() + 1) * 100 +
-    hoje.getDate();
-  return (semente % TOTAL_POKEMON) + 1;
-}
-
-const TYPE_COLORS = {
-  fire: "bg-orange-400", water: "bg-blue-400", grass: "bg-green-500",
-  electric: "bg-yellow-400", psychic: "bg-pink-400", ice: "bg-cyan-400",
-  dragon: "bg-indigo-500", dark: "bg-gray-700", fairy: "bg-fuchsia-400",
-  fighting: "bg-red-500", poison: "bg-purple-500", ground: "bg-amber-500",
-  rock: "bg-stone-500", ghost: "bg-violet-600", steel: "bg-slate-500",
-  bug: "bg-lime-500", normal: "bg-gray-400", flying: "bg-sky-400",
-};
+const API_URL = "http://localhost:5001/api/pokemons";
+const PAGE_SIZE = 12;
 
 const Home = ({ time, onAddTime, onRemoveTime }) => {
-  const [pokemonDia, setPokemonDia] = useState(null);
-  const [loadingDia, setLoadingDia] = useState(true);
+  const [pokemons, setPokemons] = useState([]);
+  const [page, setPage] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
 
+  const [selectedPokemon, setSelectedPokemon] = useState(null);
+
+  //  filtros
   const [search, setSearch] = useState("");
-  const [pokemonBuscado, setPokemonBuscado] = useState(null);
-  const [loadingBusca, setLoadingBusca] = useState(false);
-  const [erroBusca, setErroBusca] = useState(null);
-  const [currentId, setCurrentId] = useState(null);
+  const [typeFilter, setTypeFilter] = useState("");
+  const [sort, setSort] = useState("id");
 
-  useEffect(() => {
-    axios
-      .get(`${API_URL}/${getPokemonDoDia()}`)
-      .then((r) => setPokemonDia(r.data))
-      .finally(() => setLoadingDia(false));
-  }, []);
+  const observer = useRef();
 
-  const fetchPokemon = async (nameOrId) => {
-    if (!nameOrId) return;
-    setLoadingBusca(true);
-    setErroBusca(null);
-    setPokemonBuscado(null);
+  //  scroll infinito
+  const lastPokemonRef = useCallback(
+    (node) => {
+      if (loading) return;
+      if (observer.current) observer.current.disconnect();
+      observer.current = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && hasMore) {
+          setPage((prev) => prev + 1);
+        }
+      });
+      if (node) observer.current.observe(node);
+    },
+    [loading, hasMore]
+  );
+
+  //  fetch API
+  const fetchPokemons = async () => {
+    setLoading(true);
     try {
-      const r = await axios.get(`${API_URL}/${nameOrId}`);
-      setPokemonBuscado(r.data);
-      setCurrentId(r.data.id);
-    } catch (e) {
-      setErroBusca(
-        e.response?.status === 404
-          ? `"${nameOrId}" não existe na Pokédex`
-          : "Erro ao conectar ao servidor"
+      const r = await axios.get(
+        `${API_URL}?limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`
       );
+      setPokemons((prev) =>
+        page === 0 ? r.data.pokemons : [...prev, ...r.data.pokemons]
+      );
+      if (r.data.pokemons.length < PAGE_SIZE) setHasMore(false);
+    } catch {
+      setHasMore(false);
     } finally {
-      setLoadingBusca(false);
+      setLoading(false);
     }
   };
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (search.trim()) fetchPokemon(search.trim());
-  };
+  useEffect(() => {
+    fetchPokemons();
+  }, [page]);
 
-  const handleAleatorio = () => {
-    setSearch("");
-    fetchPokemon(Math.floor(Math.random() * TOTAL_POKEMON) + 1);
-  };
+  const filteredPokemons = pokemons
+    .filter((p) => {
+      const term = search.toLowerCase();
+      return (
+        p.name.toLowerCase().includes(term) ||
+        String(p.id).includes(term)
+      );
+    })
+    .filter((p) => {
+      if (!typeFilter) return true;
+      // suporte a type como array ["fire", "water"] ou string "fire"
+      if (Array.isArray(p.type)) {
+        return p.type.includes(typeFilter);
+      }
+      return p.type === typeFilter;
+    })
+    .sort((a, b) => {
+      if (sort === "name") return a.name.localeCompare(b.name);
+      return a.id - b.id;
+    });
 
   return (
-    <div className="p-8 bg-gray-50 min-h-screen">
+    <div className="p-8">
 
-      {/* 🔥 TOPO: lado a lado */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-
-        {/* 🔎 Busca */}
-        <section className="bg-white p-6 rounded-2xl shadow-md">
-          <h2 className="text-2xl font-extrabold text-gray-800 mb-1">
-            🔍 Buscar Pokémon
-          </h2>
-          <p className="text-gray-500 text-sm mb-6">
-            Procure por nome ou número e adicione ao seu time.
-          </p>
-
-          <form onSubmit={handleSearch} className="flex gap-2 mb-4">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value.toLowerCase())}
-              placeholder="Ex: bulbasaur ou 1"
-              className="flex-1 p-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400"
-            />
-            <button
-              type="submit"
-              className="bg-red-600 text-white px-5 py-3 rounded-xl hover:bg-red-700 transition font-bold shadow"
-            >
-              Buscar
-            </button>
-            <button
-              type="button"
-              onClick={handleAleatorio}
-              className="bg-green-600 text-white px-4 py-3 rounded-xl hover:bg-green-700 transition font-bold shadow"
-            >
-              🎲
-            </button>
-          </form>
-
-          
-
-          {loadingBusca && <p className="text-gray-500">Carregando...</p>}
-
-          {!loadingBusca && (pokemonBuscado || erroBusca) && (
-            <PokemonCard
-              pokemon={pokemonBuscado}
-              error={erroBusca}
-              time={time}
-              onAddTime={onAddTime}
-              onRemoveTime={onRemoveTime}
-            />
-          )}
-        </section>
-
-        {/* ⭐ Pokémon do Dia */}
-        <section className="bg-white p-6 rounded-2xl shadow-md">
-          <h2 className="text-2xl font-extrabold text-gray-800 mb-1">
-            🌟 Pokémon do Dia
-          </h2>
-
-          {loadingDia ? (
-            <p className="text-gray-500">Carregando...</p>
-          ) : (
-            <PokemonCard
-              pokemon={pokemonDia}
-              time={time}
-              onAddTime={onAddTime}
-              onRemoveTime={onRemoveTime}
-            />
-          )}
-        </section>
+      <div className="mb-8">
+        <h1 className="text-4xl font-extrabold tracking-tight text-gray-800">
+          Enciclopedia Pokémon
+        </h1>
+        <p className="text-gray-500 mt-1 text-sm">
+          Todos os Pokemon registrados pelo Professor Carvalho
+        </p>
       </div>
 
-      {/* 🎮 Meu Time (embaixo) */}
-      <section className="bg-white p-6 rounded-2xl shadow-md">
-        <h2 className="text-2xl font-extrabold text-gray-800 mb-1">
-          ⚔️ Meu Time
-        </h2>
-        <p className="text-gray-500 text-sm mb-6">
-          {time.length}/6 Pokémon — adicione pelo card acima ou pela Pokédex.
+      {/*  FILTROS */}
+      <div className="flex flex-col md:flex-row gap-4 mb-8">
+
+        {/* Busca */}
+        <input
+          type="text"
+          placeholder="Buscar por nome ou número..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="p-3 border rounded-xl flex-1"
+        />
+
+        {/* Tipo */}
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className="p-3 border rounded-xl"
+        >
+            <option value="">Todos os tipos</option>
+            <option value="fire">Fogo</option>
+            <option value="water">Água</option>
+            <option value="grass">Planta</option>
+            <option value="electric">Elétrico</option>
+            <option value="psychic">Psíquico</option>
+            <option value="ice">Gelo</option>
+            <option value="dragon">Dragão</option>
+            <option value="dark">Sombrio</option>
+            <option value="fairy">Fada</option>
+            <option value="fighting">Lutador</option>
+            <option value="poison">Veneno</option>
+            <option value="ground">Terra</option>
+            <option value="rock">Pedra</option>
+            <option value="ghost">Fantasma</option>
+            <option value="steel">Aço</option>
+            <option value="bug">Inseto</option>
+            <option value="normal">Normal</option>
+            <option value="flying">Voador</option>
+        </select>
+
+        {/* Ordenação */}
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+          className="p-3 border rounded-xl"
+        >
+          <option value="id">Ordenar por Número</option>
+          <option value="name">Ordenar por Nome</option>
+        </select>
+      </div>
+
+      {/* Contagem de resultados */}
+      <p className="text-sm text-gray-400 mb-4">
+        {filteredPokemons.length} Pokémon encontrado{filteredPokemons.length !== 1 ? "s" : ""}
+      </p>
+
+      {/*  LISTA */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        {filteredPokemons.map((p, index) => {
+          const isLast = filteredPokemons.length === index + 1;
+          return (
+            <div ref={isLast ? lastPokemonRef : null} key={p.id}>
+              <PokemonCard
+                pokemon={p}
+                time={time}
+                onAddTime={onAddTime}
+                onRemoveTime={onRemoveTime}
+                onClick={() => setSelectedPokemon(p)}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {/*  Loading */}
+      {loading && (
+        <p className="text-center mt-6 text-gray-500 animate-pulse">
+          Carregando Pokémon...
         </p>
+      )}
 
-        {time.length === 0 ? (
-          <div className="bg-gray-100 border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center text-gray-400">
-            <p className="text-4xl mb-3">🎮</p>
-            <p className="font-semibold">Seu time está vazio!</p>
-            <p className="text-sm">
-              Busque um Pokémon e clique em "Adicionar ao Time".
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-            {time.map((p) => {
-              const cor = TYPE_COLORS[p.type[0]] || "bg-gray-400";
-              return (
-                <div
-                  key={p.id}
-                  className={`${cor} rounded-2xl p-3 flex flex-col items-center text-white shadow-lg relative group`}
-                >
-                  <img
-                    src={p.image}
-                    alt={p.name}
-                    className="w-20 h-20 object-contain"
-                  />
-                  <p className="font-bold capitalize text-sm mt-1">{p.name}</p>
-                  <p className="text-xs opacity-75">
-                    #{String(p.id).padStart(3, "0")}
-                  </p>
-                  <button
-                    onClick={() => onRemoveTime(p.id)}
-                    className="absolute top-1 right-2 text-white opacity-0 group-hover:opacity-100 transition"
-                  >
-                    ×
-                  </button>
-                </div>
-              );
-            })}
+      {/* Sem resultados */}
+      {!loading && filteredPokemons.length === 0 && (
+        <p className="text-center mt-12 text-gray-400 text-lg">
+           Nenhum Pokémon encontrado com esses filtros.
+        </p>
+      )}
 
-            {Array.from({ length: 6 - time.length }).map((_, i) => (
-              <div
-                key={`vazio-${i}`}
-                className="border-2 border-dashed border-gray-300 rounded-2xl flex flex-col items-center justify-center text-gray-300 min-h-[120px]"
-              >
-                <p className="text-3xl">+</p>
-                <p className="text-xs">Vazio</p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      {/*  MODAL */}
+      {selectedPokemon && (
+        <PokemonModal
+          pokemon={selectedPokemon}
+          onClose={() => setSelectedPokemon(null)}
+          time={time}
+          onAddTime={onAddTime}
+          onRemoveTime={onRemoveTime}
+        />
+      )}
     </div>
   );
 };
